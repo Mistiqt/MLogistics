@@ -231,7 +231,17 @@
             #chatBox { width: 100%; max-width: 100%; }
         }
     </style>
-</head>
+<link rel="stylesheet" href="enterprise.css?v=4"><style>@media screen { :root{--bg:var(--ui-bg);--body-bg:var(--ui-bg);--bg-2:var(--ui-bg);--panel:var(--ui-panel);--panel-bg:var(--ui-panel);--panel-2:var(--ui-hover);--panel-3:var(--ui-hover);--border:var(--ui-line);--border-soft:var(--ui-line);--text:var(--ui-ink);--text-dim:var(--ui-muted);--text-faint:var(--ui-muted);--brand:#1757b8;--brand-2:#12468e;--brand-light:#1757b8;--shadow:var(--ui-shadow)} :root[data-ui-theme=dark]{--brand-light:#a9cfff} input,select,textarea{color-scheme:light!important}:root[data-ui-theme=dark] input,:root[data-ui-theme=dark] select{color-scheme:dark!important} #mainPortal{background:var(--ui-bg);min-height:100vh} #mainPortal>.custom-container{max-width:none!important;padding:20px 24px 20px 252px!important;width:100%!important} #mainPortal .header-clean{margin-left:232px;padding:17px 24px!important;background:var(--ui-panel);min-height:65px} #mainPortal .brand-logo{text-align:left;font-size:20px;letter-spacing:2px;color:var(--ui-ink)} #mainPortal .nav-clean-tabs{position:fixed!important;inset:0 auto 0 0;width:232px;display:flex!important;flex-direction:column;align-items:stretch;justify-content:flex-start;flex-wrap:nowrap;gap:5px;margin:0!important;padding:20px 12px;background:#10243e;overflow-y:auto;z-index:1000} .nav-clean-tabs:before{content:'STELLANTIS / LOGISTICS';font-size:12px;letter-spacing:1.4px;color:#c6d9f3;padding:14px 8px 25px} #mainPortal .nav-tab-item{display:block;width:100%;text-align:left;border:0;border-radius:7px;background:#1b3553;color:#edf5ff!important;padding:11px 12px!important;white-space:normal;font-size:14px} #mainPortal .nav-tab-item:hover{background:#235da5} #mainPortal .nav-clean-tabs .dropdown-menu{position:static!important;transform:none!important;min-width:0;width:100%;background:#203c5c;border:0;box-shadow:none;margin:4px 0} #mainPortal .nav-clean-tabs .dropdown-item{color:#e8f1fc!important;white-space:normal;font-size:12px;padding:10px} .enterprise-counters .counter-box{display:grid;grid-template-columns:1fr 1fr;gap:12px;border:0;background:transparent;padding:0} .enterprise-counters .counter-item{background:var(--ui-panel);border:1px solid var(--ui-line)!important;border-radius:10px;padding:15px!important;text-align:left} .enterprise-counters .counter-value-row{justify-content:flex-start}.enterprise-counters .counter-value{font-size:26px} #mainPortal .slider-section{margin-top:16px} #mainPortal .slider-wrapper{height:clamp(150px,20vw,300px)!important} #mainPortal .content-section{margin-top:22px} #mainPortal .clean-card{border-radius:10px;padding:20px} #loginScreen{background:radial-gradient(ellipse at 20% 20%,#285a94,#10243e 60%,#09172a)!important} .login-card{padding:36px!important;border:0!important;box-shadow:0 20px 80px #0005!important} @media(max-width:800px){#mainPortal>.custom-container{padding:12px!important}#mainPortal .header-clean{margin-left:0}#mainPortal .nav-clean-tabs{position:static!important;width:100%;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));padding:10px;margin-bottom:14px!important} .nav-clean-tabs:before{grid-column:1/-1;padding:5px} }}</style><style>@media screen {#mainPortal .nav-clean-tabs .dropdown-item:hover,#mainPortal .nav-clean-tabs .dropdown-item:focus,#mainPortal .nav-clean-tabs .dropdown-item:active{background:#315b88!important;color:#fff!important;outline:none} #mainPortal .nav-clean-tabs .dropdown-item:focus-visible{outline:2px solid #a9cfff!important;outline-offset:-2px} [data-ui-theme-toggle]{background:var(--ui-panel)!important;color:var(--ui-ink)!important;border-color:var(--ui-line)!important} body{background:var(--ui-bg)!important;color:var(--ui-ink)!important}}</style><style>
+@media screen and (min-width:801px){
+#mainPortal .nav-clean-tabs{overflow:visible!important}
+#mainPortal .nav-clean-tabs>.dropdown{position:relative;flex-shrink:0}
+#mainPortal .nav-clean-tabs .dropdown-menu{position:absolute!important;top:0!important;left:100%!important;right:auto!important;transform:none!important;width:280px!important;max-width:calc(100vw - 244px);margin:0!important;padding:6px!important;z-index:1100;box-shadow:0 12px 32px #0005!important;display:none!important}
+#mainPortal .nav-clean-tabs>.dropdown:hover>.dropdown-menu,#mainPortal .nav-clean-tabs>.dropdown:focus-within>.dropdown-menu{display:block!important;animation:portalFlyout .14s ease-out}
+#mainPortal .nav-clean-tabs>.dropdown>.nav-tab-item{cursor:pointer}
+@keyframes portalFlyout{from{opacity:0}to{opacity:1}}
+}
+@media(prefers-reduced-motion:reduce){#mainPortal .dropdown-menu{animation:none!important}}
+</style></head>
 <body>
     <div id="loadingOverlay" class="global-loading-overlay">Molim, sačekajte...</div>
     <div id="imageLightbox" class="image-lightbox-overlay" onclick="closeZoom()">
@@ -269,7 +279,7 @@
                 <a href="magacincad.html" target="_blank" rel="noopener noreferrer" class="nav-tab-item" id="navMagacinCad" style="display:none;" onclick="return otvoriMagacinCad(event)">MagacinCAD</a>
 
                 <div class="dropdown" id="navTransport">
-                    <a class="nav-tab-item">Transport ▾</a>
+                    <a class="nav-tab-item" tabindex="0">Transport ▾</a>
                     <div class="dropdown-menu">
                         <a class="dropdown-item" href="magacin-prijem.html" target="_blank">Utovar-Istovar</a>
                         <a class="dropdown-item" href="dokumentacija.html" target="_blank">Izvozna dokumentacija</a>
@@ -280,7 +290,7 @@
                     </div>
                 </div>
                 <div class="dropdown" id="navPopis">
-                    <a class="nav-tab-item">Popis ▾</a>
+                    <a class="nav-tab-item" tabindex="0">Popis ▾</a>
                     <div class="dropdown-menu">
                         <a class="dropdown-item" href="popis_dnevni.html" target="_blank">Dnevni Popis</a>
                     </div>
@@ -290,7 +300,7 @@
                 <a href="zaposleni.html" target="_blank" class="nav-tab-item" id="navZaposleni">Zaposleni</a>
                 <a href="https://202.37.103.104:9091/stdauth/login?logoutNew=true" target="_blank" class="nav-tab-item" id="navETS" style="display: none;">ETS</a>
                 
-                <div class="counter-box" aria-label="Sledeći brojevi dokumenata">
+                </nav><div style="display:flex;justify-content:flex-end;margin-bottom:10px"><button type="button" data-ui-theme-toggle class="btn btn-outline-secondary btn-sm">◐ Promeni temu</button></div><div class="enterprise-counters"><div class="counter-box" aria-label="Sledeći brojevi dokumenata">
                     <div class="counter-item">
                         <div class="counter-label">PROFORMA / DDT · SLEDEĆI BROJ</div>
                         <div class="counter-value-row"><span id="val-proforma" class="counter-value">---</span><button type="button" id="btn-next-proforma" class="btn-next" onclick="povecajBrojac('proforma')" style="display:none;">SLEDEĆI</button></div>
@@ -300,7 +310,7 @@
                         <div class="counter-value-row"><span id="val-cmr" class="counter-value">---</span><button type="button" id="btn-next-cmr" class="btn-next" onclick="povecajBrojac('cmr')" style="display:none;">SLEDEĆI</button></div>
                     </div>
                 </div>
-            </nav>
+            </div>
 
             <section class="slider-section">
                 <div class="slider-wrapper">
@@ -1381,5 +1391,6 @@ document.getElementById('botForm').addEventListener('submit',function(e){
   window.dukaClearOnLogout=function(){if(currentKey)sessionStorage.removeItem(currentKey);reset();currentKey='';};
 })();
 </script>
+<script src="enterprise.js?v=4"></script>
 </body>
 </html>
