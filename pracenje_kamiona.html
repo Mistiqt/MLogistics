@@ -106,8 +106,8 @@ i.hatch,.f.hatch{background:repeating-linear-gradient(45deg,#a9c0ee 0 3px,#d6e2f
 .mode.err{background:#fde8e6;color:#c2342b}
 @media(max-width:860px){main,main.m-pa,main.m-cv{grid-template-columns:1fr}main{grid-template-rows:52vh 48vh}main.m-pa{grid-template-rows:50vh 50vh}main.m-cv{grid-template-rows:20vh 80vh}.panel{border-right:0}.mapwrap{order:-1}body{height:auto;min-height:100vh}main{height:calc(100vh - 70px)}.kpis{margin-left:0}}
 </style>
-</head>
-<body>
+<link rel="stylesheet" href="enterprise.css"><style>@media screen { body{background:var(--ui-bg)!important;color:var(--ui-ink)!important}body>header,body>.header-clean{background:#10243e!important;color:#fff!important}body>header h1,body>header h2,body>header a{color:#fff!important} .main-card,.kpi-container,.login-container{border-radius:12px!important;box-shadow:var(--ui-shadow)!important}}</style></head>
+<body><div class="ui-bar no-print"><a href="index.html">‹ Portal</a><span class="ui-module">Praćenje transporta</span></div>
 <header>
   <div><h1>🚚 Praćenje transporta</h1><div class="sub">Odredište: Stellantis Kragujevac</div></div>
   <span class="mode" id="mode">Povezivanje…</span>
@@ -700,7 +700,7 @@ $('xCvV').onclick=()=>{const {rows,crit,withD}=covData();if(!rows.length)return 
   <h1>Pokrivenost materijala – Stellantis Kragujevac</h1>
   <div class="sub">Stanje na dan ${esc(nowStr())} · ${rows.length} part number-a · ${withD} sa unetom potrebom · ${crit} kritičnih (ispod ${thr} h)</div>
   <div class="leg"><span><i style="background:#1f9d62"></i>≥ ${thr*3} h</span><span><i style="background:#e0a02a"></i>${thr}–${thr*3} h</span><span><i style="background:#d1453b"></i>&lt; ${thr} h</span><span><i style="background:repeating-linear-gradient(45deg,#a9c0ee 0 3px,#d6e2fa 3px 6px)"></i>dodatno kad stigne tranzit</span><span>svaka crta = 24 h</span></div>
-  <div class="grid">${cards}</div></body></html>`;
+  <div class="grid">${cards}</div><script src="enterprise.js"></script></body></html>`;
   const w=window.open('','_blank');if(!w)return toast('Dozvoli pop-up prozore za ovaj sajt pa probaj ponovo');
   w.document.write(html);w.document.close()};
 
