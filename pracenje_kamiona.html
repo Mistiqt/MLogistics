@@ -700,7 +700,7 @@ $('xCvV').onclick=()=>{const {rows,crit,withD}=covData();if(!rows.length)return 
   <h1>Pokrivenost materijala – Stellantis Kragujevac</h1>
   <div class="sub">Stanje na dan ${esc(nowStr())} · ${rows.length} part number-a · ${withD} sa unetom potrebom · ${crit} kritičnih (ispod ${thr} h)</div>
   <div class="leg"><span><i style="background:#1f9d62"></i>≥ ${thr*3} h</span><span><i style="background:#e0a02a"></i>${thr}–${thr*3} h</span><span><i style="background:#d1453b"></i>&lt; ${thr} h</span><span><i style="background:repeating-linear-gradient(45deg,#a9c0ee 0 3px,#d6e2fa 3px 6px)"></i>dodatno kad stigne tranzit</span><span>svaka crta = 24 h</span></div>
-  <div class="grid">${cards}</div><script src="enterprise.js"></script></body></html>`;
+  <div class="grid">${cards}</div><script src="enterprise.js"><\/script></body></html>`;
   const w=window.open('','_blank');if(!w)return toast('Dozvoli pop-up prozore za ovaj sajt pa probaj ponovo');
   w.document.write(html);w.document.close()};
 
