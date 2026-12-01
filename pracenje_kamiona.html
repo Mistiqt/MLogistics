@@ -252,15 +252,26 @@ const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}
 const nowStr=()=>new Date().toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
 
 /* ---------- sloj za podatke: Google Apps Script (Google Sheets) ---------- */
+async function transportFetch(url,options={}){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),20000);
+  try{
+    const r=await fetch(url,{...options,redirect:'follow',cache:'no-store',signal:controller.signal});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const raw=await r.text();let j;
+    try{j=JSON.parse(raw)}catch(e){throw new Error('Transport API nije vratio JSON. Proveri deployment i prava pristupa.');}
+    if(j.ok===false||j.status==='ERROR')throw new Error(j.error||j.poruka||'Greška API-ja');
+    return j;
+  }catch(e){if(e.name==='AbortError')throw new Error('Transport API ne odgovara (20 s). Proveri deployment.');throw e;}finally{clearTimeout(timer)}
+}
 async function apiGet(){
-  const r=await fetch(API_URL+'?action=getData',{redirect:'follow'});
-  if(!r.ok)throw new Error('HTTP '+r.status);
-  const j=await r.json();if(j.ok===false)throw new Error(j.error||'greška');return j}
+  const j=await transportFetch(API_URL+'?action=getData&_='+Date.now());
+  if(!j||!Array.isArray(j.parts)||!Array.isArray(j.shipments))throw new Error('Pogrešan odgovor baze: nedostaju parts ili shipments. Proveri transport Code.gs.');
+  return j;
+}
 async function apiPost(action,payload){
-  // text/plain => nema CORS preflight-a (Apps Script ga ne podržava)
-  const r=await fetch(API_URL,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,payload})});
-  if(!r.ok)throw new Error('HTTP '+r.status);
-  const j=await r.json();if(j.ok===false)throw new Error(j.error||'greška');return j}
+  return transportFetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,payload})});
+}
 const api={
   getData:()=>apiGet(),
   importParts:rows=>apiPost('importParts',rows),
@@ -713,7 +724,7 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>tab(b.dataset
 function kpi(){const a=ships.filter(s=>s.status==='U tranzitu');$('kT').textContent=a.length;$('kQ').textContent=fmt(a.reduce((x,s)=>x+s.items.reduce((y,i)=>y+(+i.qty||0),0),0));$('kL').textContent=a.filter(s=>etaInfo(s).cls==='late').length}
 async function refresh(){
   try{const d=await api.getData();parts=d.parts||[];ships=(d.shipments||[]).map(s=>({...s,items:s.items||[]}));applySettings(d.settings);setMode('ok','● Google Sheets')}
-  catch(e){console.error('API greška:',e);setMode('err','⚠ Nema veze sa Google Sheets');$('mode').title=String(e.message||e);toast('Ne mogu da učitam podatke: '+(e.message||e));return}
+  catch(e){console.error('API greška:',e);setMode('err','⚠ '+(e.message||'Nema veze sa Google Sheets'));$('mode').title=String(e.message||e);toast('Ne mogu da učitam podatke: '+(e.message||e));return}
   renderParts();renderCov();renderList();drawMap();kpi()}
 resetForm();renderPopisi();refresh();
 let lastHr=hourFloor(Date.now());
