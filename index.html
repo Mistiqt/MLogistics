@@ -387,11 +387,9 @@
                 if (idleTime > 30) logout();
             }, 60000);
             
-            const savedSifra = localStorage.getItem('sifra');
-            if(savedSifra) {
-                document.getElementById('accessPassword').value = savedSifra;
-                checkAuth();
-            }
+            // Svako novo otvaranje portala zahteva rucnu prijavu.
+            localStorage.removeItem('sifra');
+            document.getElementById('accessPassword').value = '';
         };
 
         function nextSlide() {
