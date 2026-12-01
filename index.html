@@ -298,6 +298,13 @@
                 <a href="https://logimind.net" target="_blank" class="nav-tab-item" id="navStillServis">STILL-Servis</a>
                 <a href="TimeSchedule.html" target="_blank" rel="noopener" id="navTimeSheet" class="nav-tab-item">Time Sheet Planning</a>
                 <a href="zaposleni.html" target="_blank" class="nav-tab-item" id="navZaposleni">Zaposleni</a>
+                <div class="dropdown" id="navAnketa" style="display:none!important">
+                    <a class="nav-tab-item" tabindex="0">Ankete i zadovoljstvo ▾</a>
+                    <div class="dropdown-menu">
+                        <a class="dropdown-item" href="https://script.google.com/macros/s/AKfycbx9dmnfozKUQplxXWzfxUx5YIGyGOJqwuhvQ1uQxejE37NgTSbdHrJryYZ2HCK-Rn-o/exec?akcija=anketa" target="_blank" rel="noopener noreferrer">Anonimna anketa</a>
+                        <a class="dropdown-item" href="Dashboard.html" target="_blank" rel="noopener noreferrer">Dashboard rezultata</a>
+                    </div>
+                </div>
                 <a href="https://202.37.103.104:9091/stdauth/login?logoutNew=true" target="_blank" class="nav-tab-item" id="navETS" style="display: none;">ETS</a>
                 
                 </nav><div style="display:flex;justify-content:flex-end;margin-bottom:10px"><button type="button" data-ui-theme-toggle class="btn btn-outline-secondary btn-sm">◐ Promeni temu</button></div><div class="enterprise-counters"><div class="counter-box" aria-label="Sledeći brojevi dokumenata">
@@ -522,6 +529,7 @@
                         const isMasterAdmin = (userRole === 'MASTER' || userRole === 'ADMIN');
                         
                         document.getElementById('navPlaniranje').style.display = isGuest ? 'none' : 'inline-block';
+                        document.getElementById('navAnketa').style.setProperty('display', userRole === 'MASTER' ? 'block' : 'none', 'important');
                         document.getElementById('navMagacinCad').style.display = (userRole === 'MASTER') ? 'inline-block' : 'none';
                         document.getElementById('navTransport').style.display = isGuest ? 'none' : 'inline-block';
                         document.getElementById('navPopis').style.display = isGuest ? 'none' : 'inline-block';
