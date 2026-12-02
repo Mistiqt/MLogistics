@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <title id="stranaNaslov">PROFORMA</title>
     <style>
-        @page { size: A4 portrait; margin: 0; }
+        @page { size: A4 portrait; margin: 10mm; }
         @media print {
             * {
                 -webkit-print-color-adjust: exact !important;
@@ -34,9 +34,7 @@
                 box-shadow: none !important;
                 margin: 0 auto !important;
                 position: static !important;
-                page-break-before: always;
-                break-inside: avoid;
-                page-break-inside: avoid;
+                page-break-after: always;
             }
 
             body.printing-glavni #proformaTab.sheet,
@@ -51,19 +49,19 @@
 
             @page proformaPage {
                 size: A4 portrait;
-                margin: 0;
+                margin: 10mm;
             }
             #proformaTab.sheet {
                 page: proformaPage;
                 width: 190mm !important;
                 max-width: 100% !important;
-                padding: 0 !important;
+                padding: 10mm 0 0 0 !important;
                 margin: 0 auto !important;
             }
             
             @page ddtPage {
                 size: A4 landscape;
-                margin: 0;
+                margin: 6mm;
             }
             #ddtTab.sheet {
                 page: ddtPage;
@@ -83,7 +81,7 @@
 
             @page cmrPage {
                 size: A4 portrait;
-                margin: 0;
+                margin: 10mm;
             }
             #cmrTab.sheet {
                 page: cmrPage;
@@ -96,7 +94,7 @@
 
             @page otpremnicaPage {
                 size: A4 portrait;
-                margin: 0;
+                margin: 10mm;
             }
             #otpremnicaTab.sheet {
                 page: otpremnicaPage;
@@ -108,17 +106,6 @@
             }
 
             .sakrij-pri-stampanju { display: none !important; }
-        }
-
-        @media print {
-            html, body { width: auto !important; height: auto !important; min-height: 0 !important; }
-            .sheet { min-height: 0 !important; max-height: none !important; }
-            #proformaTab.sheet { zoom: 0.88; margin: 8mm auto 0 !important; }
-            #ddtTab.sheet { zoom: 0.92; margin: 6mm auto 0 !important; }
-            #cmrTab.sheet { zoom: 0.88; margin: 8mm auto 0 !important; }
-            #otpremnicaTab.sheet { zoom: 0.88; margin: 8mm auto 0 !important; }
-            body.printing-glavni #proformaTab.sheet:not([data-duka-print-copy]),
-            body.printing-otpremnica #otpremnicaTab.sheet { page-break-before: auto; }
         }
 
         @media screen {
@@ -1526,8 +1513,7 @@
         document.querySelectorAll('[data-duka-print-copy="1"]').forEach(el => el.remove());
     }
 
-    function stampajGlavneDokumente() {
-        // Bez stalnog polja u aplikaciji: podrazumevano 7, po potrebi promeni.
+    async function stampajGlavneDokumente() {
         const unos = window.prompt('Broj primeraka po dokumentu (Proforma, DDT, CMR):', '7');
         if (unos === null) return;
         const broj = Number(unos.trim());
@@ -1535,48 +1521,67 @@
             alert('Unesi ceo broj primeraka od 1 do 100.');
             return;
         }
-
-        ukloniPrivremeneKopijeStampe();
-        const dokumenti = ['proformaTab', 'ddtTab', 'cmrTab'];
-        for (const id of dokumenti) {
-            const original = document.getElementById(id);
-            // Dodaj kopije odmah iza originala, bez promene njegovog izgleda.
-            let poslednji = original;
-            for (let i = 1; i < broj; i++) {
-                const kopija = original.cloneNode(true);
-                kopija.setAttribute('data-duka-print-copy', '1');
-                // cloneNode ne prenosi uvek trenutno unete vrednosti polja.
-                const izvornaPolja = original.querySelectorAll('input, textarea, select');
-                const kopiranaPolja = kopija.querySelectorAll('input, textarea, select');
-                izvornaPolja.forEach((polje, j) => {
-                    const cilj = kopiranaPolja[j];
-                    if (!cilj) return;
-                    if (polje.matches('input[type=checkbox], input[type=radio]')) cilj.checked = polje.checked;
-                    else cilj.value = polje.value;
-                });
-                // CSS za stampu je vezan za originalne ID-jeve; klonovi
-                // postoje samo tokom stampanja i odmah se uklanjaju.
-                poslednji.insertAdjacentElement('afterend', kopija);
-                poslednji = kopija;
-            }
-        }
-
-        document.body.classList.remove('printing-otpremnica');
-        document.body.classList.add('printing-glavni');
-        const ocisti = () => {
-            ukloniPrivremeneKopijeStampe();
-            window.removeEventListener('afterprint', ocisti);
-        };
-        window.addEventListener('afterprint', ocisti);
-        // U prozoru Edge-a Copies mora ostati 1: kopije su vec pripremljene.
-        window.print();
+        await pripremiPdfZaStampu(['proformaTab', 'ddtTab', 'cmrTab'], broj);
     }
 
+    async function stampajOtpremnicu() {
+        await pripremiPdfZaStampu(['otpremnicaTab'], 1);
+    }
 
-    function stampajOtpremnicu() {
-        document.body.classList.remove("printing-glavni");
-        document.body.classList.add("printing-otpremnica");
-        window.print();
+    // Jedna PDF stranica po primerku; nema HTML zaglavlja, URL-a ni preloma tabela.
+    let stampaUToku = false;
+    async function pripremiPdfZaStampu(ids, broj) {
+        if (stampaUToku) return;
+        const pregled = window.open('about:blank', '_blank');
+        if (!pregled) { alert('Dozvoli otvaranje novog prozora za stampu.'); return; }
+        stampaUToku = true;
+        pregled.document.title = 'Priprema stampe';
+        pregled.document.body.textContent = 'Priprema A4 dokumenata za stampu...';
+        let pdf = null;
+        try {
+            if (!window.jspdf || !window.html2canvas) throw new Error('PDF biblioteke nisu ucitane.');
+            for (const id of ids) {
+                const original = document.getElementById(id);
+                const klon = original.cloneNode(true);
+                const landscape = id === 'ddtTab';
+                const w = landscape ? 297 : 210, h = landscape ? 210 : 297;
+                const m = landscape ? 6 : 10;
+                const sirina = w - 2*m;
+                klon.className = 'sheet';
+                klon.style.cssText = 'display:block!important;box-sizing:border-box!important;margin:0!important;min-height:0!important;height:auto!important;max-width:none!important;box-shadow:none!important;background:white!important;padding:' + (id === 'proformaTab' ? '10mm 0 0 0' : '0') + '!important;';
+                const polja = klon.querySelectorAll('input,textarea,select');
+                original.querySelectorAll('input,textarea,select').forEach((el,i) => {
+                    polja[i].value = el.value;
+                    if (el.matches('input[type=checkbox],input[type=radio]')) polja[i].checked = el.checked;
+                });
+                klon.querySelectorAll('.sakrij-pri-stampanju').forEach(el => el.style.display = 'none');
+                pripremiZaCuvanje(klon);
+                if (landscape) klon.querySelectorAll('td').forEach(td => {
+                    td.style.setProperty('padding','1px 3px','important');
+                    td.style.setProperty('font-size','7.5px','important');
+                });
+                await ugradiLogoUKlon(klon);
+                const canvas = await sheetUCanvas(klon, sirina, 3);
+                if (!canvas.width || !canvas.height) throw new Error('Prazan dokument: ' + id);
+                const img = canvas.toDataURL('image/png');
+                const faktor = Math.min(sirina/canvas.width, (h-2*m-0.5)/canvas.height);
+                const iw = canvas.width*faktor, ih = canvas.height*faktor;
+                const orient = landscape ? 'landscape' : 'portrait';
+                for (let i=0; i<broj; i++) {
+                    if (!pdf) pdf = new window.jspdf.jsPDF({orientation:orient,unit:'mm',format:'a4'});
+                    else pdf.addPage('a4',orient);
+                    pdf.addImage(img,'PNG',(w-iw)/2,m,iw,ih,id,'FAST');
+                }
+            }
+            pdf.setProperties({title:'Izvozna dokumentacija'});
+            const url = URL.createObjectURL(pdf.output('blob'));
+            if (pregled.closed) { URL.revokeObjectURL(url); return; }
+            pregled.location.replace(url);
+            // PDF pregledac ima sopstveno dugme za stampu, bez HTML zaglavlja.
+        } catch (err) {
+            if (!pregled.closed) pregled.close();
+            alert('Greska pri pripremi stampe: ' + err.message);
+        } finally { stampaUToku = false; }
     }
 
 
@@ -1725,14 +1730,10 @@
 
         await new Promise(resolve => setTimeout(resolve, 60));
 
-        let canvas = await html2canvas(sheetEl, {
-            scale: skala || 2.5,
-            useCORS: true,
-            backgroundColor: "#ffffff"
-        });
-
-        document.body.removeChild(omotac);
-        return canvas;
+        try {
+            await Promise.all(Array.from(sheetEl.querySelectorAll("img"), img => img.decode ? img.decode().catch(() => {}) : Promise.resolve()));
+            return await html2canvas(sheetEl, { scale: skala || 2.5, useCORS: true, backgroundColor: "#ffffff" });
+        } finally { omotac.remove(); }
     }
 
 
