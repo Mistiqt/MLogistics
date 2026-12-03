@@ -11,7 +11,7 @@
             const loggedUser = sessionStorage.getItem('stellantis_user_logged');
             const userRole = sessionStorage.getItem('stellantis_user_role');
             
-            const isMaster = (loggedUser === 'dusan.kostic@stellantis.com' || loggedUser === 'admin@zf.com');
+            const isMaster = sessionStorage.getItem('truck_role') === 'MASTER';
             const isAdminRole = (userRole === 'admin.html');
             
             if (!loggedUser || (!isMaster && !isAdminRole)) {
@@ -127,8 +127,8 @@
             .main-card { width: 95%; }
         }
     </style>
-<script>const nativeFetch=window.fetch.bind(window);window.fetch=async function(url,opt={}){if(!String(url).startsWith('https://script.google.com/macros/s/'))return nativeFetch(url,opt);const d=opt.body?JSON.parse(opt.body):{action:new URL(url).searchParams.get('action')||'getData'};d.token=sessionStorage.getItem('truck_token');const r=await nativeFetch(String(url).split('?')[0],{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(d)});const j=await r.json();if(!j.ok){alert(j.error);throw Error(j.error);}if(Array.isArray(j.data)&&d.action!=='getUsers')j.data=j.data.map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,typeof v==='string'?v.replace(/[&<>"'\\]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','\\':'&#92;'}[ch])):v])));return new Response(JSON.stringify(j.data??null),{status:200});};</script><script>if(!sessionStorage.getItem('truck_token')||sessionStorage.getItem('stellantis_user_role')!=='admin.html')location.replace('truck-login.html');</script><script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script></head>
-<body><section style="padding:16px;background:#eef4fb"><strong>Uvoz Excel plana – Za Kostica.xlsx</strong> <input type="file" id="planFile" accept=".xlsx,.xls"><button onclick="importExcel()">Učitaj plan</button><span id="importResult"></span></section>
+<script>const nativeFetch=window.fetch.bind(window);window.fetch=async function(url,opt={}){if(!String(url).startsWith('https://script.google.com/macros/s/'))return nativeFetch(url,opt);const d=opt.body?JSON.parse(opt.body):{action:new URL(url).searchParams.get('action')||'getData'};d.token=sessionStorage.getItem('truck_token');const r=await nativeFetch(String(url).split('?')[0],{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(d)});const j=await r.json();if(!j.ok){alert(j.error);throw Error(j.error);}if(Array.isArray(j.data)&&d.action!=='getUsers')j.data=j.data.map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,typeof v==='string'?v.replace(/[&<>"'\\]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','\\':'&#92;'}[ch])):v])));return new Response(JSON.stringify(j.data??null),{status:200});};</script><script>if(!sessionStorage.getItem('truck_token')||sessionStorage.getItem('stellantis_user_role')!=='admin.html')location.replace('truck-login.html');</script></head>
+<body>
     <header>
         <div class="header-content">
             <div class="header-left">
@@ -139,6 +139,7 @@
                 </div>
             </div>
             <div style="display: flex; gap: 15px; align-items: center;">
+                <button id="liveSyncBtn" class="btn-zf-style btn-export" style="display:none" onclick="window.open('sync.html', '_blank', 'noopener')"><i class="fas fa-sync-alt"></i> LIVE SYNC</button>
                 <button class="btn-zf-style btn-primary" onclick="openUserModal()">
                     <i class="fas fa-user-plus"></i> KREIRAJ NALOG
                 </button>
@@ -149,6 +150,7 @@
         </div>
     </header>
 
+    <div id="syncInfo" style="width:100%;max-width:1380px;padding:12px 20px;box-sizing:border-box;color:#64748b;font-size:12px">Central Live Sync: provera...</div>
     <div class="filter-indicator" id="filter-status-text">PRIKAZ: SVI PODACI</div>
 
     <div class="kpi-container">
@@ -285,7 +287,8 @@
             "gate.html": { label: "Ulazna Kapija", class: "role-gate" },
             "warehouse.html": { label: "Magacin", class: "role-warehouse" },
             "exit-gate.html": { label: "Izlazna Kapija", class: "role-exit" },
-            "admin.html": { label: "Administrator", class: "role-admin" }
+            "admin.html": { label: "Administrator", class: "role-admin" },
+            "MASTER": { label: "MASTER", class: "role-admin" }
         };
 
         let cachedTrucks = []; 
@@ -620,7 +623,6 @@
 
 function confirmDelete(i){if(confirm('Obrisati korisnika?'))fetch(SCRIPT_URL,{body:JSON.stringify({action:'deleteUser',username:cachedUsers[i].username})}).then(renderUserList);}
 function requestAdminAuth(){saveUser();}
-async function importExcel(){const msg=document.getElementById('importResult');try{const f=document.getElementById('planFile').files[0];if(!f)throw Error('Izaberite fajl');const w=XLSX.read(await f.arrayBuffer(),{type:'array'}),s=w.Sheets[w.SheetNames[0]],raw=XLSX.utils.sheet_to_json(s,{defval:''});const rows=raw.filter(r=>r['Load Id (Load)']).map(r=>{const dt=XLSX.SSF.parse_date_code(r.DAS),tm=XLSX.SSF.parse_date_code(r.HAS);if(!dt||!tm)throw Error('Neispravan DAS/HAS');const z=n=>String(n).padStart(2,'0');return {id:String(r['Load Id (Load)']),date:`${dt.y}-${z(dt.m)}-${z(dt.d)}`,time:`${z(tm.H)}:${z(tm.M)}`,dock:r.Docks,carrier:r['Carrier Company Name'],plate:r['Truck Platenumber'],trailer:r['Trailer Platenumber'],supplier:r['First Pickup Location Name'],vehicle:r['Means Of Transport'],hu:r.HU};});const res=await fetch(SCRIPT_URL,{body:JSON.stringify({action:'importPlan',rows})});const j=await res.json();msg.textContent=` Dodato: ${j.added}, ažurirano: ${j.updated}`;loadAdminData();}catch(e){msg.textContent=e.message;}}
         function resetFilters() { document.getElementById('filter-plate').value = ''; document.getElementById('filter-date').value = ''; document.getElementById('filter-delay').value = 'all'; renderTruckTable(); }
         function manualRefresh(btn) { btn.classList.add('active'); loadAdminData(); setTimeout(() => btn.classList.remove('active'), 800); }
         function closeUserModal() { document.getElementById('userModal').style.display = 'none'; }
@@ -633,11 +635,18 @@ async function importExcel(){const msg=document.getElementById('importResult');t
             } 
         }
 
-        window.onload = function() {
+        async function refreshSyncStatus(){
+ const el=document.getElementById('syncInfo');
+ try{const r=await nativeFetch(SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'syncStatus',token:sessionStorage.getItem('truck_token')})});const j=await r.json();if(!j.ok)throw Error(j.error);el.textContent=j.data?.importedAt?'Central Live Sync | Poslednji uspešan uvoz: '+new Date(j.data.importedAt).toLocaleString('sr-RS',{timeZone:'Europe/Belgrade'}):'Central Live Sync | Nema evidentiranog uvoza';}catch(e){el.textContent='Central Live Sync | Status nije dostupan';}
+}
+window.onload = function() {
+ if(sessionStorage.getItem('truck_role')==='MASTER'){document.getElementById('liveSyncBtn').style.display='flex';document.querySelector('.page-description').textContent='Master Administrator Panel';}
+ refreshSyncStatus();
             loadAdminData();
             renderUserList();
 
             setInterval(() => {
+                refreshSyncStatus();
                 loadAdminData();
                 renderUserList();
             }, 10000);
