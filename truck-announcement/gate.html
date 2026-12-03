@@ -344,8 +344,9 @@
             .main-layout { grid-template-columns: 1fr; }
             .card { height: auto; max-height: 655px; }
         }
-    </style>
-</head>
+    .excel-panel{box-sizing:border-box;width:calc(100% - 40px);max-width:1210px;margin:22px auto 0;padding:20px;background:#eaf3ff;border:1px solid #b6d4f5;border-radius:10px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;color:#002e5d}.excel-panel strong{font-size:17px}.excel-panel strong i{color:#15803d}.excel-actions{display:flex;gap:10px;flex-wrap:wrap}.excel-actions button{padding:12px 16px;border:1px solid #00549f;border-radius:6px;background:white;color:#00549f;font:600 14px Inter,sans-serif;cursor:pointer}.excel-actions #connectExcel{background:#00549f;color:white}.excel-actions button:hover{filter:brightness(.92)}#excelStatus{font-size:13px;margin-top:8px;overflow-wrap:anywhere}.main-layout{margin-top:20px}
+</style>
+<script>const nativeFetch=window.fetch.bind(window);window.fetch=async function(url,opt={}){if(!String(url).startsWith('https://script.google.com/macros/s/'))return nativeFetch(url,opt);const d=opt.body?JSON.parse(opt.body):{action:new URL(url).searchParams.get('action')||'getData'};d.token=sessionStorage.getItem('truck_token');const r=await nativeFetch(String(url).split('?')[0],{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(d)});const j=await r.json();if(!j.ok){if(!["importPlan","syncStatus","getData"].includes(d.action))alert(j.error);throw Error(j.error);}if(Array.isArray(j.data)&&d.action!=='getUsers')j.data=j.data.map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,typeof v==='string'?v.replace(/[&<>"'\\]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','\\':'&#92;'}[ch])):v])));return new Response(JSON.stringify(j.data??null),{status:200});};</script><script>if(!sessionStorage.getItem('truck_token')||sessionStorage.getItem('stellantis_user_role')!=='gate.html')location.replace('truck-login.html');</script><script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script></head>
 <body>
 
     <header>
@@ -354,7 +355,7 @@
                 <div class="zf-logo-square"><i class="fas fa-truck"></i></div>
                 <div class="header-title-wrapper">
                     <h1>ULAZNA KAPIJA</h1>
-                    <div class="user-info">Operativni panel za najavu</div>
+                    <div class="user-info">Operativni panel za najavu · v2.0 Loads Live</div>
                 </div>
             </div>
             <div class="header-right">
@@ -363,6 +364,7 @@
         </div>
     </header>
 
+    <section class="excel-panel"><div><strong> CENTRAL LIVE SYNC – GOOGLE SHEETS</strong><div id="excelStatus" role="status">Učitavanje statusa...</div></div></section>
     <main class="main-layout">
         <section class="card">
             <div class="card-header">
@@ -415,12 +417,16 @@
                     <i class="fas fa-sync-alt"></i>
                 </button>
             </div>
-            <div id="gateTruckList">Učitavanje...</div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px"><label for="planMonth" style="font-weight:700;color:#002e5d">Mesec / Godina:</label><select id="planMonth" style="padding:8px;border:1px solid #cbd5e1;border-radius:6px;font:inherit" onchange="document.getElementById('planDay').value='';renderGateList(window.lastGate||[])"><option value="current">Tekući mesec</option></select></div><label><select id="gateView" onchange="renderGateList(window.lastGate||[])"><option value="plan">Excel plan dolazaka</option><option value="all">Svi kamioni (Google Sheets)</option></select> Planirani datum: <input type="date" id="planDay" autocomplete="off" onchange="selectPlanDay()"></label><div style="display:flex;align-items:center;gap:8px;margin:14px 0;flex-wrap:wrap">
+                <label for="loadSearch" style="font-weight:600;color:#002e5d"><i class="fas fa-search"></i> LOAD ID</label>
+                <input type="search" id="loadSearch" placeholder="Unesite ceo ili deo LOAD ID-a" autocomplete="off" style="flex:1;min-width:160px;padding:10px;border:1px solid #cbd5e1;border-radius:6px;font:inherit" oninput="renderGateList(window.lastGate||[])">
+                <button type="button" class="refresh-btn" title="Poništi pretragu" onclick="document.getElementById('loadSearch').value='';renderGateList(window.lastGate||[])"><i class="fas fa-times"></i></button>
+            </div><div id="gateTruckList">Učitavanje...</div>
         </section>
     </main>
 
     <footer>
-        Aplikaciju razvio <strong>Dušan Kostić</strong> &copy; 2026. Ver 1.2
+        Aplikaciju razvio <strong>Dušan Kostić</strong> &copy; 2026. Ver 2.0 – Loads Live
     </footer>
 
     <script>
@@ -433,11 +439,13 @@
 
         const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwDGTRVTD7VOpD3oyDNGajSeGiKa3xRo30hdDDIEFtMyRxd-MrIs47G8TVf1RzzwvTEQg/exec";
         
+        let fetchSequence=0;
         async function fetchData() {
+            const seq=++fetchSequence;
             try {
                 const response = await fetch(SCRIPT_URL);
                 const data = await response.json();
-                renderGateList(data);
+                if(seq===fetchSequence) renderGateList(data);
             } catch (e) { 
                 document.getElementById('gateTruckList').innerHTML = "Greška u učitavanju.";
             }
@@ -448,21 +456,21 @@
             btn.style.display = (btn.style.display === 'block') ? 'none' : 'block';
         }
 
-        async function cancelTransport(plate) {
+        async function cancelTransport(id) {
             const comment = prompt("RAZLOG PREKIDA TRANSPORTA (Obavezno):");
             if (!comment || comment.trim() === "") {
                 alert("Greška: Morate uneti razlog!");
                 return;
             }
 
-            if(confirm(`Da li ste sigurni da želite da BLOKIRATE transport za kamion ${plate}?`)) {
+            if(confirm(`Da li ste sigurni da želite da BLOKIRATE transport za kamion ${id}?`)) {
                 try {
                     await fetch(SCRIPT_URL, { 
                         method: 'POST', 
                         mode: 'no-cors', 
                         body: JSON.stringify({
                             action: "cancel_transport",
-                            tablice: plate,
+                            id: id,
                             komentar: comment,
                             status: "BLOKIRANO"
                         }) 
@@ -472,15 +480,15 @@
             }
         }
 
-        async function unblockTransport(plate) {
-            if(confirm(`Jeste li sigurni da želite da vratite kamion ${plate} na čekanje?`)) {
+        async function unblockTransport(id) {
+            if(confirm(`Jeste li sigurni da želite da vratite kamion ${id} na čekanje?`)) {
                 try {
                     await fetch(SCRIPT_URL, { 
                         method: 'POST', 
                         mode: 'no-cors', 
                         body: JSON.stringify({
                             action: "unblock_transport",
-                            tablice: plate
+                            id: id
                         }) 
                     });
                     setTimeout(fetchData, 1000);
@@ -492,7 +500,18 @@
             alert("KOMENTAR O PREKIDU:\n\n" + msg);
         }
 
+        function currentMonth(){const p=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Belgrade',year:'numeric',month:'2-digit'}).formatToParts(new Date());return p.find(x=>x.type==='year').value+'-'+p.find(x=>x.type==='month').value;}
+        function truckDate(t){return excelDate(t.DAS)||excelDate(t.Datum_Najave);}
+        function monthLabel(m){const [y,n]=m.split('-').map(Number);return ['Januar','Februar','Mart','April','Maj','Jun','Jul','Avgust','Septembar','Oktobar','Novembar','Decembar'][n-1]+' '+y;}
+        function updateMonths(trucks){const el=document.getElementById('planMonth'),selected=el.value||'current',current=currentMonth();const months=new Set(trucks.map(t=>truckDate(t).slice(0,7)).filter(Boolean));const day=document.getElementById('planDay').value;if(day)months.add(day.slice(0,7));if(/^\d{4}-\d{2}$/.test(selected))months.add(selected);el.replaceChildren(new Option(monthLabel(current)+' (tekući mesec)','current'),new Option('Svi meseci','all'),...Array.from(months).filter(m=>m!==current||m===selected).sort().reverse().map(m=>new Option(monthLabel(m),m)));el.value=selected;}
+        function selectPlanDay(){const day=document.getElementById('planDay').value,el=document.getElementById('planMonth');if(day){const m=day.slice(0,7);if(m===currentMonth())el.value='current';else{if(!Array.from(el.options).some(o=>o.value===m))el.add(new Option(monthLabel(m),m));el.value=m;}}renderGateList(window.lastGate||[]);}
         function renderGateList(trucks) {
+            window.lastGate=trucks;updateMonths(trucks);
+            const day=document.getElementById('planDay').value, selected=document.getElementById('planMonth').value, month=selected==='current'?currentMonth():selected;
+            const query=document.getElementById('loadSearch').value.trim().toLowerCase();
+            trucks=query?trucks.filter(t=>String(t.Load_ID??'').toLowerCase().includes(query)):trucks.filter(t=>(document.getElementById('gateView').value!=='plan'||Boolean(t.Load_ID))&&(month==='all'||truckDate(t).slice(0,7)===month)&&(!day||truckDate(t)===day));
+            if(!trucks.length){document.getElementById('gateTruckList').textContent=query?'Nema kamiona za traženi LOAD ID.':'Nema kamiona za izabrani mesec ili datum.';return;}
+            trucks.sort((a,b)=>(truckDate(b)+' '+String(b.HAS||b.Vreme_Najave||'')).localeCompare(truckDate(a)+' '+String(a.HAS||a.Vreme_Najave||'')));
             const gateList = document.getElementById('gateTruckList');
             if(!gateList) return;
             gateList.innerHTML = '';
@@ -504,12 +523,12 @@
                 let extraTools = "";
 
                 // --- LOGIKA PRIKAZA ---
-                if (statusText === 'NA RAMPI') {
+                if(statusText==='PLANIRAN'){extraTools=`<button class="btn-unblock" onclick="enterTruck(${t.ID})">Potvrdi ulaz</button>`;} else if (statusText === 'NA RAMPI') {
                     statusClass = "status-ramp";
                     rampaPrikaz = t.Rampa ? ` : ${t.Rampa}` : "";
                     extraTools = `
                         <i class="fas fa-exclamation-triangle warning-icon" onclick="toggleCancelBtn('${index}')" title="Opcije prekida"></i>
-                        <button id="cancel-btn-${index}" class="btn-cancel-transport" onclick="cancelTransport('${t.Tablice}')">
+                        <button id="cancel-btn-${index}" class="btn-cancel-transport" onclick="cancelTransport('${t.ID}')">
                             <i class="fas fa-ban"></i> Prekini transport
                         </button>`;
                 } 
@@ -526,20 +545,20 @@
                 else if (statusText === 'BLOKIRANO') {
                     statusClass = "status-blocked";
                     extraTools = `
-                        <button class="btn-unblock" onclick="unblockTransport('${t.Tablice}')">
+                        <button class="btn-unblock" onclick="unblockTransport('${t.ID}')">
                             <i class="fas fa-check"></i> OK
                         </button>`;
                 }
                 else if (statusText === 'NA ČEKANJU') {
                     extraTools = `
                         <i class="fas fa-exclamation-triangle warning-icon" onclick="toggleCancelBtn('${index}')" title="Opcije prekida"></i>
-                        <button id="cancel-btn-${index}" class="btn-cancel-transport" onclick="cancelTransport('${t.Tablice}')">
+                        <button id="cancel-btn-${index}" class="btn-cancel-transport" onclick="cancelTransport('${t.ID}')">
                             <i class="fas fa-ban"></i> Prekini transport
                         </button>`;
                 }
 
-                if (t.Komentar && t.Komentar.trim() !== "") {
-                    extraTools += `<button class="btn-read-comment" onclick="showComment('${t.Komentar}')"><i class="fas fa-comment-dots"></i> Pročitaj komentar</button>`;
+                if (t.Komentar && String(t.Komentar).trim() !== "") {
+                    extraTools += `<button class="btn-read-comment" data-comment="${t.Komentar}" onclick="showComment(this.dataset.comment)"><i class="fas fa-comment-dots"></i> Pročitaj komentar</button>`;
                 }
 
                 let prikazVremena = t.Vreme_Najave || '--:--';
@@ -551,12 +570,12 @@
                         <span class="tag ${statusClass}">${statusText}${rampaPrikaz}</span>
                         <span class="company-name-text">${t.Kompanija || 'Nepoznato'}</span>
                         <small style="color:#64748b; display: block; margin-top: 6px;">
-                            ${t.Vozilo || ''} • ${t.Roba || ''}<br>
+                            LOAD ID: ${t.Load_ID || "—"} • Dock: ${t.Dock || "—"} • Prikolica: ${t.Trailer_Plate || "—"}<br>${t.Vozilo || ''} • ${t.Roba || ''}<br>
                             <i class="fas fa-phone-alt"></i> ${t.Telefon || 'Nije unet'}
                         </small>
                     </div>
                     <div class="item-right-content">
-                        <div class="timestamp-box">${t.Datum_Najave || ''}<br>${prikazVremena}</div>
+                        <div class="timestamp-box">${t.DAS || t.Datum_Najave || ""}<br>${t.HAS || prikazVremena}</div>
                         ${extraTools}
                     </div>`;
                 gateList.appendChild(item);
@@ -600,19 +619,25 @@
 
         function manualRefresh(btn) {
             btn.classList.add('active');
-            fetchData();
+            fetchData(); refreshSyncStatus();
             setTimeout(() => btn.classList.remove('active'), 800);
         }
 
         function handleLogout() { 
             if(confirm("Odjava?")) {
-                sessionStorage.removeItem('stellantis_user_logged');
+                sessionStorage.clear();
                 window.location.href = 'truck-login.html'; 
             }
         }
 
-        fetchData();
-        setInterval(fetchData, 15000);
-    </script>
-</body>
-</html>
+        async function enterTruck(id){if(confirm('Potvrdi ulazak u fabriku?')){await fetch(SCRIPT_URL,{body:JSON.stringify({action:'enter',id})});fetchData();}}
+        function excelDate(v,date1904=false){
+            const fmt=(y,m,d)=>{const dt=new Date(Date.UTC(y,m-1,d));return dt.getUTCFullYear()===y&&dt.getUTCMonth()===m-1&&dt.getUTCDate()===d?`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`:'';};
+            if(typeof v==='number'){const d=XLSX.SSF.parse_date_code(v,{date1904});return d?fmt(d.y,d.m,d.d):'';}
+            const t=String(v??'').trim();let m=t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ].*)?$/);if(m)return fmt(+m[1],+m[2],+m[3]);
+            m=t.match(/^(\d{1,2})([./-])(\d{1,2})\2(\d{4})\.?$/);if(!m)return '';
+            const first=+m[1],second=+m[3],year=+m[4];const us=m[2]==='/'&&first<=12&&second>12;return fmt(year,us?first:second,us?second:first);
+        }
+        async function refreshSyncStatus(){try{const r=await fetch(SCRIPT_URL,{body:JSON.stringify({action:'syncStatus'})});const x=await r.json();document.getElementById('excelStatus').textContent=x?'Poslednji uspešan uvoz: '+new Date(x.importedAt).toLocaleString('sr-RS')+' • Fajl sačuvan: '+(x.fileModified?new Date(x.fileModified).toLocaleString('sr-RS'):'—'):'Još nema evidentiranog centralnog uvoza.';}catch(e){document.getElementById('excelStatus').textContent='Status sinhronizacije nedostupan.';}}
+        document.getElementById('planMonth').value='current';fetchData();refreshSyncStatus();setInterval(fetchData,5000);setInterval(refreshSyncStatus,30000);
+    </script></body></html>
