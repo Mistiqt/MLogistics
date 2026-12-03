@@ -145,7 +145,7 @@
             .plate-box { min-width: unset; }
         }
     </style>
-</head>
+<script>const nativeFetch=window.fetch.bind(window);window.fetch=async function(url,opt={}){if(!String(url).startsWith('https://script.google.com/macros/s/'))return nativeFetch(url,opt);const d=opt.body?JSON.parse(opt.body):{action:new URL(url).searchParams.get('action')||'getData'};d.token=sessionStorage.getItem('truck_token');const r=await nativeFetch(String(url).split('?')[0],{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(d)});const j=await r.json();if(!j.ok){alert(j.error);throw Error(j.error);}if(Array.isArray(j.data)&&d.action!=='getUsers')j.data=j.data.map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,typeof v==='string'?v.replace(/[&<>"'\\]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','\\':'&#92;'}[ch])):v])));return new Response(JSON.stringify(j.data??null),{status:200});};</script><script>if(!sessionStorage.getItem('truck_token')||sessionStorage.getItem('stellantis_user_role')!=='exit-gate.html')location.replace('truck-login.html');</script></head>
 <body>
     <header>
         <div class="header-content">
