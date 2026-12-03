@@ -186,7 +186,7 @@
             .system-list { display: none; }
         }
     </style>
-</head>
+<script>const nativeFetch=window.fetch.bind(window);window.fetch=async function(url,opt={}){if(!String(url).startsWith('https://script.google.com/macros/s/'))return nativeFetch(url,opt);const d=opt.body?JSON.parse(opt.body):{action:new URL(url).searchParams.get('action')||'getData'};d.token=sessionStorage.getItem('truck_token');const r=await nativeFetch(String(url).split('?')[0],{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(d)});const j=await r.json();if(!j.ok){alert(j.error);throw Error(j.error);}return new Response(JSON.stringify(j.data??null),{status:200});};</script></head>
 <body>
 
     <div class="login-container">
@@ -238,61 +238,7 @@
 <script>
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwDGTRVTD7VOpD3oyDNGajSeGiKa3xRo30hdDDIEFtMyRxd-MrIs47G8TVf1RzzwvTEQg/exec";
 
-    document.getElementById('loginForm').onsubmit = async function(e) {
-        e.preventDefault();
-        
-        const loginBtn = document.getElementById('loginBtn');
-        const userValue = document.getElementById('username').value.trim().toLowerCase();
-        const passValue = document.getElementById('password').value.trim();
-
-        loginBtn.disabled = true;
-        loginBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> PROVERA...';
-
-        // --- MASTER LOGIN BYPASS ---
-        if (userValue === "dusan.kostic@stellantis.com" && passValue === "Ninica1122!") {
-            sessionStorage.setItem('stellantis_user_logged', "dusan.kostic@stellantis.com");
-            sessionStorage.setItem('stellantis_user_role', "admin.html");
-            window.location.href = "admin.html";
-			
-			
-            return;
-			
-        }
-
-        try {
-            // Dodajemo timestamp (?t=...) da izbegnemo keširanje rezultata u browseru
-            const response = await fetch(SCRIPT_URL + "?action=getUsers&t=" + Date.now());
-            if (!response.ok) throw new Error("Mreža nije dostupna");
-            
-            const users = await response.json();
-            console.log("Korisnici učitani:", users); // Za debagovanje u konzoli
-
-            const foundUser = users.find(u => {
-                // Konvertujemo sve u String i čistimo razmake radi sigurnosti
-                const sheetUser = String(u.username || "").trim().toLowerCase();
-                const sheetPass = String(u.password || "").trim();
-                return sheetUser === userValue && sheetPass === passValue;
-            });
-
-            if (foundUser) {
-                // Postavljanje sesije (Logovan email i Rola)
-                sessionStorage.setItem('stellantis_user_logged', foundUser.username);
-                sessionStorage.setItem('stellantis_user_role', foundUser.role);
-                
-                // Preusmeravanje na stranicu koja je upisana u koloni 'role' (npr. magacin.html)
-                window.location.href = foundUser.role;
-            } else {
-                alert("Neispravni podaci! Proverite korisničko ime i lozinku.");
-                loginBtn.disabled = false;
-                loginBtn.innerHTML = '<i class="fas fa-sign-in-alt"></i> PRIJAVA';
-            }
-        } catch (error) {
-            console.error("Greška pri prijavi:", error);
-            alert("Sistem trenutno nije dostupan. Proverite internet vezu ili Web App URL.");
-            loginBtn.disabled = false;
-            loginBtn.innerHTML = '<i class="fas fa-sign-in-alt"></i> PRIJAVA';
-        }
-    };
+document.getElementById('loginForm').onsubmit=async e=>{e.preventDefault();try{const r=await fetch(SCRIPT_URL,{body:JSON.stringify({action:'login',username:document.getElementById('username').value,password:document.getElementById('password').value})});const u=await r.json();sessionStorage.setItem('truck_token',u.token);sessionStorage.setItem('stellantis_user_logged',u.u);const page={GATE:'gate.html',WAREHOUSE:'warehouse.html',EXIT:'exit-gate.html',ADMIN:'admin.html',MASTER:'admin.html'}[u.role];sessionStorage.setItem('stellantis_user_role',page);sessionStorage.setItem('truck_role',u.role);location.href=page;}catch(e){alert(e.message);}};
 </script>
 </body>
 </html>
