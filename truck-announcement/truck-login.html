@@ -238,7 +238,8 @@
 <script>
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwDGTRVTD7VOpD3oyDNGajSeGiKa3xRo30hdDDIEFtMyRxd-MrIs47G8TVf1RzzwvTEQg/exec";
 
-document.getElementById('loginForm').onsubmit=async e=>{e.preventDefault();try{const r=await fetch(SCRIPT_URL,{body:JSON.stringify({action:'login',username:document.getElementById('username').value,password:document.getElementById('password').value})});const u=await r.json();sessionStorage.setItem('truck_token',u.token);sessionStorage.setItem('stellantis_user_logged',u.u);const page={GATE:'gate.html',WAREHOUSE:'warehouse.html',EXIT:'exit-gate.html',ADMIN:'admin.html',MASTER:'admin.html'}[u.role];sessionStorage.setItem('stellantis_user_role',page);sessionStorage.setItem('truck_role',u.role);if(!page)throw Error("Nepoznata uloga");location.href=page;}catch(e){alert(e.message);}};
+document.getElementById('loginForm').onsubmit=async e=>{e.preventDefault();const btn=document.getElementById('loginBtn');if(btn.disabled)return;btn.disabled=true;try{const r=await fetch(SCRIPT_URL,{body:JSON.stringify({action:'login',username:document.getElementById('username').value,password:document.getElementById('password').value})});const u=await r.json();sessionStorage.setItem('truck_token',u.token);sessionStorage.setItem('stellantis_user_logged',u.u);const page={GATE:'gate.html',WAREHOUSE:'warehouse.html',EXIT:'exit-gate.html',ADMIN:'admin.html',MASTER:'admin.html'}[u.role];sessionStorage.setItem('stellantis_user_role',page);sessionStorage.setItem('truck_role',u.role);if(!page)throw Error("Nepoznata uloga");location.href=page;}catch(e){alert(e.message);}finally{btn.disabled=false;}};
+for(const id of ['username','password'])document.getElementById(id).addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();if(!e.repeat&&!document.getElementById('loginBtn').disabled)document.getElementById('loginForm').requestSubmit();}});
 </script>
 </body>
 </html>
